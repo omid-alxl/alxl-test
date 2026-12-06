@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>صفحهٔ تست Alxl</title>
+<style>
+  body { font-family: Tahoma, sans-serif; text-align: center; padding: 24px; background: #f7f7f7; color: #222; }
+  .card { background: #fff; border-radius: 16px; padding: 28px 18px; max-width: 480px; margin: 24px auto; box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  #status { font-size: 64px; line-height: 1.1; }
+  #msg { font-size: 20px; margin-top: 10px; }
+  #detail { font-size: 14px; color: #555; margin-top: 14px; white-space: pre-line; }
+  button { font-family: inherit; font-size: 18px; padding: 12px 26px; border: 0; border-radius: 10px; background: #1a73e8; color: #fff; margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div id="status">⏳</div>
+  <div id="msg">در حال بررسی دسترسی…</div>
+  <div id="detail"></div>
+  <button id="again" style="display:none">بررسی دوباره</button>
+</div>
+<script>
+function faDigits(s){ return String(s).replace(/[0-9]/g, function(d){ return '۰۱۲۳۴۵۶۷۸۹'[d]; }); }
+function run(){
+  var st = document.getElementById('status'), msg = document.getElementById('msg'),
+      det = document.getElementById('detail'), btn = document.getElementById('again');
+  st.textContent = '⏳'; msg.textContent = 'در حال بررسی دسترسی…'; det.textContent = ''; btn.style.display = 'none';
+  var t0 = Date.now();
+  fetch('ping.json?ts=' + t0, { cache: 'no-store' })
+    .then(function(r){ if(!r.ok) throw new Error('http ' + r.status); return r.json(); })
+    .then(function(){
+      var ms = Date.now() - t0;
+      st.textContent = '✅';
+      msg.textContent = 'دسترسی برقرار است — این صفحه از ایران باز شد و پاسخ برگشت.';
+      det.textContent = faDigits('زمان پاسخ: ' + ms + ' میلی‌ثانیه\nساعت دستگاه: ' + new Date().toLocaleString('fa-IR'));
+      btn.style.display = 'inline-block';
+    })
+    .catch(function(e){
+      st.textContent = '❌';
+      msg.textContent = 'صفحه باز شد ولی پاسخ برنگشت. لطفاً اسکرین‌شات بگیرید و بفرستید.';
+      det.textContent = faDigits('خطا: ' + e.message + '\nساعت دستگاه: ' + new Date().toLocaleString('fa-IR'));
+      btn.style.display = 'inline-block';
+    });
+}
+document.getElementById('again').addEventListener('click', run);
+run();
+</script>
+</body>
+</html>
