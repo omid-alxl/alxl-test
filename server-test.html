@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تست سرور Alxl</title>
+<style>
+  body { font-family: Tahoma, sans-serif; text-align: center; padding: 2em 1em; background: #f7f7f7; color: #222; }
+  .card { background: #fff; border-radius: 12px; padding: 2em 1em; max-width: 420px; margin: 0 auto; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .big { font-size: 3.5em; margin: .2em 0; }
+  .msg { font-size: 1.2em; font-weight: bold; }
+  .sub { color: #555; margin-top: .6em; font-size: .95em; }
+  button { font-size: 1.05em; padding: .6em 1.6em; margin-top: 1.2em; border: 0; border-radius: 8px; background: #1565c0; color: #fff; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="big" id="icon">⏳</div>
+  <div class="msg" id="msg">در حال بررسی…</div>
+  <div class="sub" id="detail"></div>
+  <button onclick="run()">بررسی دوباره</button>
+</div>
+<script>
+var WORKER_URL = "https://alxl-ping.oa3035.workers.dev";
+async function run() {
+  var icon = document.getElementById('icon');
+  var msg = document.getElementById('msg');
+  var detail = document.getElementById('detail');
+  icon.textContent = '⏳';
+  msg.textContent = 'در حال بررسی…';
+  detail.textContent = '';
+  var start = Date.now();
+  try {
+    var ctrl = new AbortController();
+    var timer = setTimeout(function(){ ctrl.abort(); }, 15000);
+    var res = await fetch(WORKER_URL + '/submit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ test: 'alxl', t: Date.now() }),
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    var data = await res.json();
+    var ms = Date.now() - start;
+    if (res.ok && data && data.ok) {
+      icon.textContent = '✅';
+      msg.textContent = 'سرور پاسخ داد — ارسال و دریافت برقرار است';
+      detail.textContent = 'زمان پاسخ: ' + ms + ' میلی‌ثانیه';
+    } else {
+      icon.textContent = '❌';
+      msg.textContent = 'سرور پاسخ درستی نداد';
+      detail.textContent = 'کد پاسخ: ' + res.status;
+    }
+  } catch (e) {
+    icon.textContent = '❌';
+    msg.textContent = 'پاسخ برنگشت';
+    detail.textContent = String(e && e.message ? e.message : e);
+  }
+}
+run();
+</script>
+</body>
+</html>
