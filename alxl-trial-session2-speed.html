@@ -356,13 +356,14 @@ function buildReport(){
 function showReport(){
   var rep = buildReport();
   show('<h1>گزارش من</h1>' +
-    '<p>این گزارش را برای معلمت بفرست: اول دکمهٔ «کپی گزارش» را بزن و در پیام‌رسان بچسبان، ' +
-    'یا با دکمهٔ دانلود، فایل گزارش را بفرست.</p>' +
+    '<p>این گزارش را برای معلمت بفرست: دکمهٔ «ارسال گزارش» را بزن تا مستقیم فرستاده شود. ' +
+    'اگر ارسال نشد، با دکمهٔ کپی یا دانلود هم می‌توانی بفرستی.</p>' +
     '<pre class="report" id="rep">' + esc(rep) + '</pre>' +
     '<label>اگر جایی از برنامه گیر کردی یا چیزی خراب بود، این‌جا بنویس:</label>' +
     '<textarea id="note" placeholder="مثلاً: سؤال تکراری آمد، یا دکمه کار نکرد...">' + esc(S.note||"") + '</textarea>' +
+    '<button class="block good" id="sendBtn" onclick="sendReport()">ارسال گزارش</button>' +
     '<div class="row"><button onclick="saveNote()">ثبت نوشته</button>' +
-    '<button class="good" onclick="copyReport()">کپی گزارش</button></div>' +
+    '<button onclick="copyReport()">کپی گزارش</button></div>' +
     '<button class="block" onclick="downloadReport()">دانلود گزارش (فایل متنی)</button>' +
     '<p class="muted" id="copied"></p>' +
     '<button class="block ghost" onclick="showHome()">برگرد</button>');
@@ -371,7 +372,7 @@ function showReport(){
 function saveNote(){
   S.note = document.getElementById("note").value; saveState();
   document.getElementById("rep").textContent = buildReport();
-  document.getElementById("copied").textContent = "ثبت شد. حالا گزارش را کپی کن یا دانلود کن.";
+  document.getElementById("copied").textContent = "ثبت شد. حالا دکمهٔ «ارسال گزارش» را بزن.";
 }
 function copyReport(){
   saveNote();
@@ -396,6 +397,51 @@ function downloadReport(){
   a.download = "report-" + S.code + ".txt";
   document.body.appendChild(a); a.click();
   setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+
+/* ---------- ارسال مستقیم گزارش ---------- */
+var REPORT_ENDPOINT = "https://alxl-ping.oa3035.workers.dev/submit";
+var PACKAGE_ID = "speed";
+function sendReport(){
+  saveNote();
+  var btn = document.getElementById("sendBtn");
+  var msg = document.getElementById("copied");
+  if(btn){ btn.disabled = true; btn.textContent = "در حال ارسال…"; }
+  var payload = {
+    code: S.code,
+    package: PACKAGE_ID,
+    report_text: buildReport(),
+    problem_note: (S.note || "").trim(),
+    timestamp: new Date().toISOString()
+  };
+  var settled = false;
+  function fail(){
+    if(settled) return;
+    settled = true;
+    if(btn){ btn.disabled = false; btn.textContent = "ارسال گزارش"; }
+    msg.textContent = "ارسال انجام نشد. اینترنت را بررسی کن و دوباره بزن؛ " +
+                      "یا گزارش را کپی یا دانلود کن و بفرست.";
+  }
+  var timer = setTimeout(fail, 15000);
+  fetch(REPORT_ENDPOINT, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload)
+  }).then(function(r){
+    if(!r.ok) throw new Error("bad response");
+    return r.json();
+  }).then(function(j){
+    if(settled) return;
+    if(!j || !j.ok) throw new Error("bad response");
+    settled = true;
+    clearTimeout(timer);
+    if(btn){ btn.textContent = "✅ گزارش ارسال شد"; }
+    msg.textContent = "✅ گزارش ارسال شد. ممنون!";
+  }).catch(function(){
+    clearTimeout(timer);
+    fail();
+  });
 }
 
 showLogin();

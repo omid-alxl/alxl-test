@@ -36,7 +36,7 @@ async function run() {
     var res = await fetch(WORKER_URL + '/submit', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ test: 'alxl', t: Date.now() }),
+      body: JSON.stringify({ code: 'server-test', package: 'server-test', report_text: 'تست ارسال گزارش از پاکدشت', problem_note: '', timestamp: new Date().toISOString() }),
       signal: ctrl.signal
     });
     clearTimeout(timer);
