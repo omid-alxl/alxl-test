@@ -114,14 +114,74 @@ function blankState(code){
   return { code:code, lessonSeen:false, level:1, used:{}, pools:{},
            placement:{ done:false, correct:0, total:0, byPart:{} },
            exam:{ done:false, score:0, correct:0, wrong:0, blank:0,
-                  total:0, answers:[], finishedAt:"" },
+                  total:0, answers:[], finishedAt:"", startedAt:"",
+                  durationSec:0, timedOut:false },
            stats:{ tAns:0, tCor:0, consRounds:0, consAns:0, consCor:0,
                    drops:0, stuck:0 },
+           sessions:[], skillStats:{},
            note:"" };
 }
 function loadState(code){
-  try { var raw = localStorage.getItem("alxlweek1:"+code); if(raw) return JSON.parse(raw); } catch(e){}
-  return blankState(code);
+  var st = blankState(code);
+  try {
+    var raw = localStorage.getItem("alxlweek1:"+code);
+    if(raw){
+      var old = JSON.parse(raw);
+      // پیشرفت قبلی حفظ می‌شود؛ فقط خانه‌های تازه مقدار پیش‌فرض می‌گیرند
+      for(var k in old){ if(old.hasOwnProperty(k)) st[k] = old[k]; }
+      if(!st.placement) st.placement = blankState(code).placement;
+      if(!st.exam) st.exam = blankState(code).exam;
+      if(st.exam.startedAt === undefined) st.exam.startedAt = "";
+      if(st.exam.durationSec === undefined) st.exam.durationSec = 0;
+      if(st.exam.timedOut === undefined) st.exam.timedOut = false;
+      if(!st.stats) st.stats = blankState(code).stats;
+      if(!st.used) st.used = {};
+      if(!st.pools) st.pools = {};
+      if(!st.sessions) st.sessions = [];
+      if(!st.skillStats) st.skillStats = {};
+      if(st.note === undefined) st.note = "";
+      st.code = code;
+    }
+  } catch(e){}
+  return st;
+}
+
+/* ---------- ثبت جلسه‌ها: روز، ساعت شروع، مدت ---------- */
+var SESSION_NAME = { placement:"تعیین سطح", practice:"تمرین", exam:"آزمون پایان هفته" };
+var curSession = null;
+function beginSession(type){
+  endSession();
+  curSession = { type:type, start:new Date().toISOString(), end:null,
+                 durationSec:0, answered:0 };
+  S.sessions.push(curSession);
+  saveState();
+}
+function endSession(){
+  if(!curSession) return;
+  var now = new Date();
+  curSession.end = now.toISOString();
+  curSession.durationSec = Math.max(0,
+    Math.round((now.getTime() - new Date(curSession.start).getTime())/1000));
+  curSession = null;
+  if(S) saveState();
+}
+function touchSession(){
+  if(!curSession) return;
+  curSession.answered++;
+  curSession.durationSec = Math.max(0,
+    Math.round((Date.now() - new Date(curSession.start).getTime())/1000));
+}
+function fmtDay(iso){
+  try { return new Date(iso).toLocaleDateString("fa-IR"); } catch(e){ return iso; }
+}
+function fmtClock(iso){
+  var d = new Date(iso);
+  var hh = ("0"+d.getHours()).slice(-2), mm = ("0"+d.getMinutes()).slice(-2);
+  return fa(hh) + ":" + fa(mm);
+}
+function fmtDur(sec){
+  if(!sec || sec < 60) return "کمتر از " + fa(1) + " دقیقه";
+  return fa(Math.round(sec/60)) + " دقیقه";
 }
 function saveState(){ if(session) try{ localStorage.setItem("alxlweek1:"+session.code, JSON.stringify(S)); }catch(e){} }
 
@@ -162,19 +222,53 @@ function showLogin(msg){
    '  <button class="block" onclick="doLogin()">ورود</button>' +
    '</div>');
 }
-function doLogin(){
-  var code = toLatin(document.getElementById("code").value).trim().toLowerCase();
-  var pass = toLatin(document.getElementById("pass").value).trim();
+function tryLogin(code, pass){
+  code = toLatin(String(code||"")).trim().toLowerCase();
+  pass = toLatin(String(pass||"")).trim();
   var st = null;
   STUDENTS.forEach(function(s){ if(s.code===code) st=s; });
-  if(!st || st.password !== pass){
-    document.getElementById("lerr").textContent = "کد یا گذرواژه درست نیست. دوباره نگاه کن و بنویس.";
-    return;
-  }
+  if(!st || st.password !== pass) return false;
   session = { code: code };
   S = loadState(code);
   saveState();
+  try { localStorage.setItem("alxlweek1:last",
+        JSON.stringify({ code:code, password:pass })); } catch(e){}
   showHome();
+  return true;
+}
+function doLogin(){
+  var code = document.getElementById("code").value;
+  var pass = document.getElementById("pass").value;
+  if(!tryLogin(code, pass)){
+    document.getElementById("lerr").textContent = "کد یا گذرواژه درست نیست. دوباره نگاه کن و بنویس.";
+  }
+}
+function logout(){
+  endSession();
+  try { localStorage.removeItem("alxlweek1:last"); } catch(e){}
+  showLogin();
+}
+function autoLogin(){
+  // لینک شخصی هر دانش‌آموز: ?c=کد&p=گذرواژه — یک کلیک و داخل است
+  try {
+    var q = new URLSearchParams(window.location.search || "");
+    var c = q.get("c"), p = q.get("p");
+    if(c && p){
+      if(tryLogin(c, p)) return true;
+      showLogin("لینک ورود درست نیست. کد و گذرواژه‌ات را این‌جا بنویس.");
+      return true;
+    }
+  } catch(e){}
+  // همان گوشی دفعهٔ بعد خودش وارد می‌شود
+  try {
+    var raw = localStorage.getItem("alxlweek1:last");
+    if(raw){
+      var last = JSON.parse(raw);
+      if(last && last.code && last.password && tryLogin(last.code, last.password))
+        return true;
+    }
+  } catch(e){}
+  return false;
 }
 
 function showHome(){
@@ -205,7 +299,7 @@ function showHome(){
          fa(S.exam.wrong) + ' غلط، ' + fa(S.exam.blank) + ' سفید)</p>' +
          '<button class="block ghost" onclick="showExamReview()">دیدن پاسخ‌ها و راه حل‌ها</button>';
   } else {
-    h += '<p>' + fa(20) + ' سؤال: دنباله‌های همین هفته و چند پرسش تکمیلی. ' +
+    h += '<p>' + fa(20) + ' سؤال در ' + fa(25) + ' دقیقه: دنباله‌های همین هفته و چند پرسش تکمیلی. ' +
          'نمره‌دهی مثل آزمون واقعی است: درست ' + fa(3) + '+، غلط ' + fa(1) +
          '−، سفید ' + fa(0) + '. فقط وقتی معلم گفت، آزمون را شروع کن.</p>' +
          '<button class="block" onclick="confirmExam()">شروع آزمون پایان هفته</button>';
@@ -213,7 +307,7 @@ function showHome(){
   h += '</div>';
   h += '<div class="card"><h2>گزارش</h2><p>آخر جلسه، گزارش را از این‌جا بفرست.</p>' +
        '<button class="block ghost" onclick="showReport()">دیدن گزارش و فرستادن</button></div>';
-  h += '<button class="block ghost" onclick="showLogin()">خروج</button>';
+  h += '<button class="block ghost" onclick="logout()">خروج</button>';
   show(h);
 }
 
@@ -226,6 +320,7 @@ function startPlacement(){
     ["place","speed",1,1],["place","speed",2,1]
   ], "placement");
   PL = { items: shuffled(items, session.code+"|placement-order"), pos:0, answers:[] };
+  beginSession("placement");
   renderPlacement();
 }
 function renderPlacement(){
@@ -240,6 +335,7 @@ function renderPlacement(){
   show(h);
 }
 function answerPlacement(i){
+  touchSession();
   PL.answers.push(i);
   PL.pos++;
   if(PL.pos < PL.items.length){ renderPlacement(); return; }
@@ -253,6 +349,7 @@ function answerPlacement(i){
   });
   S.placement = { done:true, correct:cor, total:PL.items.length, byPart:byPart };
   S.level = seqCor >= 7 ? 3 : (seqCor >= 4 ? 2 : 1);
+  endSession();
   saveState();
   show('<div class="card"><h2>تعیین سطح تمام شد 🎉</h2>' +
        '<p>نقطهٔ شروع تمرین تو: <b>' + LEVEL_NAME[S.level] + '</b></p>' +
@@ -335,7 +432,12 @@ function startTest(){
 var PR = null;
 function startPractice(){
   PR = { mode:"main", streak:0, consStreak:0, consWrongs:0, item:null, locked:false };
+  beginSession("practice");
   nextPracticeQ();
+}
+function endPractice(){
+  endSession();
+  showHome();
 }
 function nextPracticeQ(){
   var item = nextItem(S.level, PR.mode === "cons" ? "cons" : "prac");
@@ -361,7 +463,7 @@ function renderPracticeQ(feedbackHtml){
     h += '<button class="opt" id="opt'+i+'" onclick="answerPractice('+i+')">' + esc(opt) + '</button>';
   });
   h += '</div><div id="fb">' + (feedbackHtml||"") + '</div>';
-  h += '<button class="block ghost" onclick="showHome()">پایان تمرین و برگشتن</button>';
+  h += '<button class="block ghost" onclick="endPractice()">پایان تمرین و برگشتن</button>';
   show(h);
 }
 function markOptions(chosen){
@@ -378,6 +480,12 @@ function answerPractice(i){
   if(PR.locked) return;
   PR.locked = true;
   var item = PR.item, ok = (i === item.answer);
+  touchSession();
+  if(item.skill){
+    if(!S.skillStats[item.skill]) S.skillStats[item.skill] = { ans:0, cor:0 };
+    S.skillStats[item.skill].ans++;
+    if(ok) S.skillStats[item.skill].cor++;
+  }
   markOptions(i);
   var fb = document.getElementById("fb");
   if(PR.mode === "main"){
@@ -438,6 +546,22 @@ function skipCons(){ S.stats.stuck++; saveState(); backToMain(); }
 
 /* ---------- آزمون پایان هفته ---------- */
 var EX = null;
+var EXAM_SECONDS = 25 * 60;
+var examTimerId = null;
+function examLeftSec(){
+  if(!EX || !EX.deadline) return EXAM_SECONDS;
+  return Math.max(0, Math.round((EX.deadline - Date.now())/1000));
+}
+function fmtCountdown(sec){
+  var m = Math.floor(sec/60), s = sec % 60;
+  return fa(m) + ":" + fa(("0"+s).slice(-2));
+}
+function tickExam(){
+  var left = examLeftSec();
+  var el = document.getElementById("examTimer");
+  if(el) el.textContent = "⏰ زمان باقی‌مانده: " + fmtCountdown(left);
+  if(left <= 0) finishExam(true);
+}
 function confirmExam(){
   if(!S.placement.done){ startPlacement(); return; }
   show('<div class="card"><h2>آزمون پایان هفتهٔ ۱ 📝</h2>' +
@@ -446,8 +570,11 @@ function confirmExam(){
     '<p><b>نمره‌دهی:</b> پاسخ درست ' + fa(3) + '+ نمره، پاسخ غلط ' + fa(1) +
     '− نمره، سؤال سفید ' + fa(0) + ' نمره. پس اگر هیچ نمی‌دانی، سفید گذاشتن بهتر از حدس کور است؛ ' +
     'ولی اگر بین دو گزینه مانده‌ای، حدس بزن.</p>' +
+    '<p><b>زمان آزمون ' + fa(25) + ' دقیقه برای هر ' + fa(20) + ' سؤال است</b> ' +
+    '(مثل آزمون واقعی، میانگین هر سؤال ' + fa(75) + ' ثانیه). ساعت را بالای صفحه می‌بینی؛ ' +
+    'وقتی زمان تمام شود، آزمون خودش بسته می‌شود و پاسخ‌هایی که داده‌ای حساب می‌شود.</p>' +
     '<p>در آزمون راه حل نشان داده نمی‌شود؛ آخر آزمون نمره و راه حل‌ها را می‌بینی. ' +
-    'می‌توانی به سؤال‌های قبلی برگردی و پاسخت را عوض کنی.</p>' +
+    'می‌توانی سؤالی را سفید بگذاری، به سؤال‌های قبلی برگردی و پاسخت را عوض کنی.</p>' +
     '<button class="block good" onclick="startExam()">شروع آزمون</button>' +
     '<button class="block ghost" onclick="showHome()">هنوز نه؛ برگرد</button></div>');
 }
@@ -458,7 +585,12 @@ function startExam(){
     ["exam","speed",1,1],["exam","speed",2,1]
   ], "exam");
   EX = { items: shuffled(items, session.code+"|exam-order"),
-         answers: items.map(function(){ return null; }), pos:0 };
+         answers: items.map(function(){ return null; }), pos:0,
+         startedAt: new Date().toISOString(),
+         deadline: Date.now() + EXAM_SECONDS*1000 };
+  beginSession("exam");
+  if(examTimerId) clearInterval(examTimerId);
+  examTimerId = setInterval(tickExam, 500);
   renderExam();
 }
 function renderExam(){
@@ -467,6 +599,7 @@ function renderExam(){
   var h = '<p class="muted">آزمون پایان هفته — سؤال ' + fa(EX.pos+1) + ' از ' +
           fa(EX.items.length) + ' (' + PART_NAME[it.fam] + ') — پاسخ‌داده: ' +
           fa(answered) + '</p>' +
+          '<p><b id="examTimer">⏰ زمان باقی‌مانده: ' + fmtCountdown(examLeftSec()) + '</b></p>' +
           '<div class="bar"><div style="width:' + (answered/EX.items.length*100) + '%"></div></div>' +
           '<div class="stem">' + esc(it.stem) + '</div>';
   it.options.forEach(function(opt, i){
@@ -494,7 +627,11 @@ function skipExam(){
   if(EX.pos < EX.items.length-1) EX.pos++;
   renderExam();
 }
-function finishExam(){
+function finishExam(timedOut){
+  if(!EX || S.exam.done) return;
+  if(examTimerId){ clearInterval(examTimerId); examTimerId = null; }
+  var usedSec = Math.min(EXAM_SECONDS,
+    Math.max(0, Math.round((Date.now() - new Date(EX.startedAt).getTime())/1000)));
   var cor = 0, wrong = 0, blank = 0;
   EX.items.forEach(function(it, idx){
     var a = EX.answers[idx];
@@ -509,9 +646,13 @@ function finishExam(){
                return { id:it.id, part:it.fam, level:it.level,
                         chosen:EX.answers[idx], answer:it.answer };
              }),
-             finishedAt: new Date().toISOString() };
+             finishedAt: new Date().toISOString(),
+             startedAt: EX.startedAt, durationSec: usedSec,
+             timedOut: !!timedOut };
+  endSession();
   saveState();
   show('<div class="card"><h2>آزمون تمام شد 🎉</h2>' +
+    (timedOut ? '<p>زمان ' + fa(25) + ' دقیقه‌ای آزمون تمام شد و پاسخ‌هایت همان‌طور که بود حساب شد.</p>' : '') +
     '<p>نمرهٔ تو: <b>' + faSigned(score) + ' از ' + fa(EX.items.length*3) + '</b></p>' +
     '<p>' + fa(cor) + ' درست (' + fa(cor*3) + '+) ، ' + fa(wrong) + ' غلط (' +
     fa(wrong) + '−) ، ' + fa(blank) + ' سفید (' + fa(0) + ')</p>' +
@@ -587,6 +728,57 @@ function buildReport(){
     });
   } else {
     lines.push("آزمون پایان هفته: هنوز داده نشده");
+  }
+  lines.push("");
+  lines.push("جلسه‌ها (روز، ساعت شروع، مدت):");
+  if(S.sessions && S.sessions.length){
+    S.sessions.forEach(function(se){
+      var dur = se.durationSec ||
+        Math.max(0, Math.round((Date.now() - new Date(se.start).getTime())/1000));
+      lines.push("- " + (SESSION_NAME[se.type] || se.type) + ": " + fmtDay(se.start) +
+                 "، ساعت " + fmtClock(se.start) + "، مدت " + fmtDur(dur) +
+                 (se.answered ? "، " + se.answered + " پاسخ" : ""));
+    });
+  } else {
+    lines.push("- هنوز جلسه‌ای ثبت نشده است");
+  }
+  var byDay = {}, dayOrder = [];
+  (S.sessions || []).forEach(function(se){
+    if(se.type !== "practice") return;
+    var d = fmtDay(se.start);
+    if(!(d in byDay)){ byDay[d] = 0; dayOrder.push(d); }
+    byDay[d] += se.durationSec || 0;
+  });
+  if(dayOrder.length){
+    lines.push("تمرین هر روز:");
+    dayOrder.forEach(function(d){
+      lines.push("- " + d + ": " + fmtDur(byDay[d]));
+    });
+  }
+  lines.push("");
+  lines.push("قوت و ضعف در تمرین (از ضعیف‌ترین به قوی‌ترین):");
+  var skillRows = [];
+  for(var sk in S.skillStats){
+    if(!S.skillStats.hasOwnProperty(sk)) continue;
+    var b2 = S.skillStats[sk];
+    skillRows.push({ skill:sk, ans:b2.ans, cor:b2.cor,
+                     pct: b2.ans ? Math.round(b2.cor/b2.ans*100) : 0 });
+  }
+  if(skillRows.length){
+    skillRows.sort(function(a, b){ return (a.pct - b.pct) || (b.ans - a.ans); });
+    skillRows.forEach(function(r){
+      lines.push("- " + r.skill + ": " + r.cor + " درست از " + r.ans +
+                 " (" + r.pct + "٪)");
+    });
+  } else {
+    lines.push("- هنوز تمرینی ثبت نشده است");
+  }
+  if(S.exam.done && S.exam.startedAt){
+    lines.push("");
+    lines.push("زمان آزمون: شروع " + fmtDay(S.exam.startedAt) + " ساعت " +
+               fmtClock(S.exam.startedAt) + "، مدت استفاده‌شده " +
+               fmtDur(S.exam.durationSec) + " از " + fa(25) + " دقیقه" +
+               (S.exam.timedOut ? " (زمان تمام شد)" : ""));
   }
   lines.push("");
   lines.push("گزارش مشکل از دانش‌آموز:");
@@ -683,7 +875,7 @@ function sendReport(){
   });
 }
 
-showLogin();
+if(!autoLogin()) showLogin();
 </script>
 </body>
 </html>
