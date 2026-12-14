@@ -298,6 +298,13 @@ function showHome(){
          ' از ' + fa(S.exam.total*3) + '</b> (' + fa(S.exam.correct) + ' درست، ' +
          fa(S.exam.wrong) + ' غلط، ' + fa(S.exam.blank) + ' سفید)</p>' +
          '<button class="block ghost" onclick="showExamReview()">دیدن پاسخ‌ها و راه حل‌ها</button>';
+  } else if(!examOpen()){
+    h += '<p>' + fa(20) + ' سؤال در ' + fa(25) + ' دقیقه: دنباله‌های همین هفته و چند پرسش تکمیلی. ' +
+         'نمره‌دهی مثل آزمون واقعی است: درست ' + fa(3) + '+، غلط ' + fa(1) +
+         '−، سفید ' + fa(0) + '.</p>' +
+         '<p><b>🔒 آزمون پنجشنبه ' + fa(26) + ' آذر ساعت ' + fa(10) +
+         ' صبح باز می‌شود.</b> تا آن موقع لازم نیست کاری بکنی؛ فقط تمرین کن.</p>' +
+         '<button class="block ghost" disabled>آزمون هنوز باز نشده است</button>';
   } else {
     h += '<p>' + fa(20) + ' سؤال در ' + fa(25) + ' دقیقه: دنباله‌های همین هفته و چند پرسش تکمیلی. ' +
          'نمره‌دهی مثل آزمون واقعی است: درست ' + fa(3) + '+، غلط ' + fa(1) +
@@ -547,6 +554,11 @@ function skipCons(){ S.stats.stuck++; saveState(); backToMain(); }
 /* ---------- آزمون پایان هفته ---------- */
 var EX = null;
 var EXAM_SECONDS = 25 * 60;
+/* آزمون پنجشنبه ۲۶ آذر ساعت ۱۰ صبح تهران است؛ ده دقیقه زودتر باز می‌شود
+   تا ورود و آماده‌شدن عجله‌ای نباشد. پیش از آن دکمه قفل است تا تلاش
+   یک‌بارهٔ هیچ دانش‌آموزی از سر کنجکاوی نسوزد. */
+var EXAM_OPEN_AT = Date.parse("2026-12-17T06:00:00Z");
+function examOpen(){ return Date.now() >= EXAM_OPEN_AT; }
 var examTimerId = null;
 function examLeftSec(){
   if(!EX || !EX.deadline) return EXAM_SECONDS;
@@ -563,6 +575,7 @@ function tickExam(){
   if(left <= 0) finishExam(true);
 }
 function confirmExam(){
+  if(!examOpen()){ showHome(); return; }
   if(!S.placement.done){ startPlacement(); return; }
   show('<div class="card"><h2>آزمون پایان هفتهٔ ۱ 📝</h2>' +
     '<p>' + fa(20) + ' سؤال داری: ' + fa(16) + ' سؤال دنباله‌های همین هفته و ' +
