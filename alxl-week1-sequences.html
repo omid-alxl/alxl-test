@@ -212,14 +212,10 @@ function showLogin(msg){
   session = null;
   show(
    '<h1>سلام! 👋</h1>' +
-   '<p>کد خودت و گذرواژه‌ات را بنویس تا وارد شوی.</p>' +
    '<div class="card">' +
-   '  <label>کد دانش‌آموز (مثل stu-03)</label>' +
-   '  <input type="text" id="code" autocomplete="off" dir="ltr" style="text-align:left">' +
-   '  <label>گذرواژه</label>' +
-   '  <input type="password" id="pass" autocomplete="off" dir="ltr" style="text-align:left">' +
-   '  <p class="err" id="lerr">' + (msg?esc(msg):"") + '</p>' +
-   '  <button class="block" onclick="doLogin()">ورود</button>' +
+   '<p>برای وارد شدن، روی لینک شخصی خودت بزن؛ همان لینکی که مدرسه برای تو فرستاده است.</p>' +
+   '<p class="muted">اگر لینکت را نداری یا باز نمی‌شود، به مدرسه خبر بده تا دوباره برایت بفرستند.</p>' +
+   (msg ? '<p class="err">' + esc(msg) + '</p>' : '') +
    '</div>');
 }
 function tryLogin(code, pass){
@@ -236,13 +232,6 @@ function tryLogin(code, pass){
   showHome();
   return true;
 }
-function doLogin(){
-  var code = document.getElementById("code").value;
-  var pass = document.getElementById("pass").value;
-  if(!tryLogin(code, pass)){
-    document.getElementById("lerr").textContent = "کد یا گذرواژه درست نیست. دوباره نگاه کن و بنویس.";
-  }
-}
 function logout(){
   endSession();
   try { localStorage.removeItem("alxlweek1:last"); } catch(e){}
@@ -255,7 +244,7 @@ function autoLogin(){
     var c = q.get("c"), p = q.get("p");
     if(c && p){
       if(tryLogin(c, p)) return true;
-      showLogin("لینک ورود درست نیست. کد و گذرواژه‌ات را این‌جا بنویس.");
+      showLogin("این لینک درست نیست. لینک شخصی خودت را از مدرسه بگیر.");
       return true;
     }
   } catch(e){}
@@ -272,8 +261,7 @@ function autoLogin(){
 }
 
 function showHome(){
-  var h = '<h1>هفتهٔ ۱ — الگو و دنباله‌های عددی</h1>' +
-          '<p class="muted">کد تو: <b dir="ltr">'+esc(S.code)+'</b></p>';
+  var h = '<h1>هفتهٔ ۱ — الگو و دنباله‌های عددی</h1>';
   if(!S.placement.done){
     h += '<div class="card"><h2>۱) اول: تعیین سطح کوتاه 🎯</h2>' +
          '<p>' + fa(12) + ' سؤال کوتاه است تا نقطهٔ شروع تو معلوم شود. ' +
@@ -314,7 +302,6 @@ function showHome(){
   h += '</div>';
   h += '<div class="card"><h2>گزارش</h2><p>آخر جلسه، گزارش را از این‌جا بفرست.</p>' +
        '<button class="block ghost" onclick="showReport()">دیدن گزارش و فرستادن</button></div>';
-  h += '<button class="block ghost" onclick="logout()">خروج</button>';
   show(h);
 }
 
