@@ -726,6 +726,20 @@ function buildReport(){
       if(b) lines.push("- " + PART_NAME[p] + " در آزمون: " + b.cor + " درست، " +
                        b.wrong + " غلط، " + b.blank + " سفید");
     });
+    lines.push("");
+    lines.push("جزئیات سؤال‌به‌سؤال آزمون:");
+    S.exam.answers.forEach(function(rec, idx){
+      var it = BANK.items[rec.id];
+      if(!it) return;
+      var mark = rec.chosen === null ? "سفید" :
+                 (rec.chosen === rec.answer ? "درست" : "غلط");
+      lines.push(fa(idx+1) + ") [" + PART_NAME[rec.part] + " — سطح " +
+                 fa(rec.level) + " — " + mark + "] " + it.stem);
+      lines.push("   پاسخ درست: " + it.options[rec.answer] +
+                 (rec.chosen === null ? " | پاسخ دانش‌آموز: سفید" :
+                  (rec.chosen !== rec.answer
+                     ? " | پاسخ دانش‌آموز: " + it.options[rec.chosen] : "")));
+    });
   } else {
     lines.push("آزمون پایان هفته: هنوز داده نشده");
   }
