@@ -267,7 +267,11 @@ function showHome(){
          '<p>' + fa(12) + ' سؤال کوتاه است تا نقطهٔ شروع تو معلوم شود. ' +
          'نمره و قضاوتی در کار نیست؛ فقط نقشهٔ شروع است. هر سؤال را که بلد نیستی، ' +
          'بهترین حدست را بزن و برو بعدی.</p>' +
-         '<button class="block" onclick="startPlacement()">شروع تعیین سطح</button></div>';
+         (placementOpen()
+           ? '<button class="block" onclick="startPlacement()">شروع تعیین سطح</button></div>'
+           : '<p><b>🔒 تعیین سطح چهارشنبه ' + fa(25) + ' آذر از ساعت ' + fa(3) +
+             ' بعدازظهر باز می‌شود.</b> تا آن موقع درس را بخوان و هرقدر خواستی تمرین کن.</p>' +
+             '<button class="block ghost" disabled>تعیین سطح هنوز باز نشده است</button></div>');
   } else {
     h += '<div class="card"><h2>تعیین سطح انجام شد ✅</h2>' +
          '<p>نقطهٔ شروع تمرین تو: <b>' + LEVEL_NAME[S.level] + '</b></p></div>';
@@ -308,6 +312,7 @@ function showHome(){
 /* ---------- تعیین سطح ---------- */
 var PL = null;
 function startPlacement(){
+  if(!placementOpen()){ showHome(); return; }
   var items = pickSet([
     ["place","seq",1,3],["place","seq",2,3],["place","seq",3,2],
     ["place","logic",1,1],["place","logic",2,1],
@@ -417,7 +422,7 @@ function lessonDone(){
   startPractice();
 }
 function startTest(){
-  if(!S.placement.done){ startPlacement(); return; }
+  if(!S.placement.done && placementOpen()){ startPlacement(); return; }
   if(!S.lessonSeen){ showLesson(); return; }
   startPractice();
 }
@@ -546,6 +551,8 @@ var EXAM_SECONDS = 25 * 60;
    یک‌بارهٔ هیچ دانش‌آموزی از سر کنجکاوی نسوزد. */
 var EXAM_OPEN_AT = Date.parse("2026-12-17T06:00:00Z");
 function examOpen(){ return (session && session.staff) || Date.now() >= EXAM_OPEN_AT; }
+var PLACEMENT_OPEN_AT = Date.parse("2026-12-16T11:30:00Z"); /* چهارشنبه ۲۵ آذر ساعت ۱۵ تهران */
+function placementOpen(){ return (session && session.staff) || Date.now() >= PLACEMENT_OPEN_AT; }
 var examTimerId = null;
 function examLeftSec(){
   if(!EX || !EX.deadline) return EXAM_SECONDS;
