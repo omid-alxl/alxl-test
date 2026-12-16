@@ -374,14 +374,14 @@ function animSVG(key){
   var s = '<svg viewBox="0 0 '+w+' 190" style="width:100%;height:auto" direction="ltr">';
   for(var i=0;i<a.rel.length;i++){
     var jump = a.skip ? 2 : 1;
-    var x1 = gap*(i+0.7), x2 = gap*(i+jump+0.7), mx = (x1+x2)/2;
+    var x1 = w-gap*(i+0.7), x2 = w-gap*(i+jump+0.7), mx = (x1+x2)/2;
     var up = !a.skip || i%2===0;
     var yEdge = up ? cy-r : cy+r, yArc = up ? cy-r-62 : cy+r+62, yTxt = up ? cy-r-48 : cy+r+58;
     s += '<path id="arc-'+key+'-'+i+'" d="M '+x1+' '+yEdge+' Q '+mx+' '+yArc+' '+x2+' '+yEdge+'" fill="none" stroke="#b9c6da" stroke-width="3" stroke-dasharray="6 5" opacity="0.35"/>';
     s += '<text id="rel-'+key+'-'+i+'" x="'+mx+'" y="'+yTxt+'" text-anchor="middle" font-size="21" font-weight="700" fill="#1d7a3a" opacity="0">'+a.rel[i]+'</text>';
   }
   for(var j=0;j<n;j++){
-    var cx = gap*(j+0.7);
+    var cx = w-gap*(j+0.7);
     s += '<circle id="ball-'+key+'-'+j+'" cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#eef3fb" stroke="#7d94b8" stroke-width="3"/>';
     s += '<text x="'+cx+'" y="'+(cy+8)+'" text-anchor="middle" font-size="24" font-weight="700" fill="#1c2430">'+fa(a.nums[j])+'</text>';
   }
