@@ -358,9 +358,69 @@ function answerPlacement(i){
 }
 
 /* ---------- درس: الگو و دنباله‌های عددی ---------- */
+
+/* ---------- انیمیشن آموزشی دنباله‌ها: گوی، هلال رابطه، انتقال سبز ---------- */
+var ANIM = {
+  l1:{title:"سطح ۱ — تغییر پشت سر هم", nums:[3,9,27,81,243], rel:["×۳","×۳","×۳","×۳"],
+      note:"هر عدد از عدد قبلی با یک قاعدهٔ ثابت ساخته می‌شود: این‌جا هر بار در سه ضرب می‌شود."},
+  l2:{title:"سطح ۲ — یکی‌درمیان", nums:[4,30,7,27,10,24], rel:["+۳","−۳","+۳","−۳"], skip:true,
+      note:"دو دنباله یکی‌درمیان نشسته‌اند: جایگاه‌های فرد هر بار سه تا بیشتر و جایگاه‌های زوج هر بار سه تا کمتر می‌شوند. آن‌ها را جدا کن تا قاعده دیده شود."},
+  l3:{title:"سطح ۳ — پیچیده‌تر", nums:[3,5,9,17,33], rel:["×۲−۱","×۲−۱","×۲−۱","×۲−۱"],
+      note:"قاعده دو بخش دارد: اول در دو ضرب کن، بعد یکی کم کن. همین قاعده روی همهٔ گوی‌ها تکرار می‌شود."}
+};
+var animTimer = null;
+function animSVG(key){
+  var a = ANIM[key], n = a.nums.length, w = 640, gap = w/(n+0.4), cy = 120, r = 34;
+  var s = '<svg viewBox="0 0 '+w+' 190" style="width:100%;height:auto" direction="ltr">';
+  for(var i=0;i<a.rel.length;i++){
+    var jump = a.skip ? 2 : 1;
+    var x1 = gap*(i+0.7), x2 = gap*(i+jump+0.7), mx = (x1+x2)/2;
+    var up = !a.skip || i%2===0;
+    var yEdge = up ? cy-r : cy+r, yArc = up ? cy-r-62 : cy+r+62, yTxt = up ? cy-r-48 : cy+r+58;
+    s += '<path id="arc-'+key+'-'+i+'" d="M '+x1+' '+yEdge+' Q '+mx+' '+yArc+' '+x2+' '+yEdge+'" fill="none" stroke="#b9c6da" stroke-width="3" stroke-dasharray="6 5" opacity="0.35"/>';
+    s += '<text id="rel-'+key+'-'+i+'" x="'+mx+'" y="'+yTxt+'" text-anchor="middle" font-size="21" font-weight="700" fill="#1d7a3a" opacity="0">'+a.rel[i]+'</text>';
+  }
+  for(var j=0;j<n;j++){
+    var cx = gap*(j+0.7);
+    s += '<circle id="ball-'+key+'-'+j+'" cx="'+cx+'" cy="'+cy+'" r="'+r+'" fill="#eef3fb" stroke="#7d94b8" stroke-width="3"/>';
+    s += '<text x="'+cx+'" y="'+(cy+8)+'" text-anchor="middle" font-size="24" font-weight="700" fill="#1c2430">'+fa(a.nums[j])+'</text>';
+  }
+  return s + '</svg>';
+}
+function playAnim(key){
+  if(animTimer) clearInterval(animTimer);
+  var a = ANIM[key], step = 0;
+  function paint(){
+    for(var j=0;j<a.nums.length;j++){
+      var b = document.getElementById("ball-"+key+"-"+j);
+      if(b){ b.setAttribute("fill", j===step ? "#2fae4e" : (j<step ? "#cdeeda" : "#eef3fb"));
+             b.setAttribute("stroke", j===step ? "#1d7a3a" : "#7d94b8"); }
+    }
+    for(var i=0;i<a.rel.length;i++){
+      var arc = document.getElementById("arc-"+key+"-"+i), rel = document.getElementById("rel-"+key+"-"+i);
+      var on = a.skip ? (i+2 <= step) : (i < step);
+      if(arc){ arc.setAttribute("stroke", on ? "#2fae4e" : "#b9c6da"); arc.setAttribute("opacity", on ? "1" : "0.35"); }
+      if(rel) rel.setAttribute("opacity", on ? "1" : "0");
+    }
+  }
+  paint();
+  animTimer = setInterval(function(){
+    step++;
+    if(step >= a.nums.length){ clearInterval(animTimer); animTimer = null; step = a.nums.length-1; }
+    paint();
+  }, 1300);
+}
+function animCard(key){
+  var a = ANIM[key];
+  return '<div class="card"><h2>'+a.title+'</h2>' + animSVG(key) +
+    '<p>'+a.note+'</p>' +
+    '<button class="block good" onclick="playAnim(\''+key+'\')">▶ پخش انیمیشن</button></div>';
+}
+
 function showLesson(){
   var h = '<h1>درس: الگو و دنباله‌های عددی 🔢</h1>' +
 
+  animCard('l1') + animCard('l2') + animCard('l3') +
   '<div class="card"><h2>دنباله یعنی چه؟</h2>' +
   '<p>دنباله یعنی چند عدد که با یک <b>قاعدهٔ ثابت</b> پشت سر هم آمده‌اند. ' +
   'کارت همیشه همین است: قاعده را پیدا کن، بعد عدد بعدی یا عدد گمشده را بساز.</p>' +
