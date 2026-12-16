@@ -81,7 +81,7 @@ function shuffled(arr, seedStr){
   return a;
 }
 
-var LEVEL_NAME = {1:"سطح ۱ (ساده)", 2:"سطح ۲ (متوسط)", 3:"سطح ۳ (سخت)"};
+var LEVEL_NAME = {1:"سطح ۱", 2:"سطح ۲", 3:"سطح ۳"};
 var PART_NAME = { seq:"دنباله‌های عددی", logic:"پرسش فکری", speed:"سرعت و دقت" };
 
 /* بانک: نمایه بر اساس حوضچه|بخش|سطح */
@@ -633,7 +633,7 @@ function confirmExam(){
   if(!S.placement.done){ startPlacement(); return; }
   show('<div class="card"><h2>آزمون پایان هفتهٔ ۱ 📝</h2>' +
     '<p>' + fa(20) + ' سؤال داری: ' + fa(16) + ' سؤال دنباله‌های همین هفته و ' +
-    fa(4) + ' پرسش تکمیلی. سؤال‌های تو مخصوص خودت است، ولی سختی آزمون همه برابر است.</p>' +
+    fa(4) + ' پرسش تکمیلی. سؤال‌های تو مخصوص خودت است، ولی سطح آزمون همه برابر است.</p>' +
     '<p><b>نمره‌دهی:</b> پاسخ درست ' + fa(3) + '+ نمره، پاسخ غلط ' + fa(1) +
     '− نمره، سؤال سفید ' + fa(0) + ' نمره. پس اگر هیچ نمی‌دانی، سفید گذاشتن بهتر از حدس کور است؛ ' +
     'ولی اگر بین دو گزینه مانده‌ای، حدس بزن.</p>' +
@@ -837,7 +837,7 @@ function buildReport(){
     });
   }
   lines.push("");
-  lines.push("قوت و ضعف در تمرین (از ضعیف‌ترین به قوی‌ترین):");
+  lines.push("نقطه‌های قوت و جای رشد در تمرین:");
   var skillRows = [];
   for(var sk in S.skillStats){
     if(!S.skillStats.hasOwnProperty(sk)) continue;
@@ -862,7 +862,7 @@ function buildReport(){
                (S.exam.timedOut ? " (زمان تمام شد)" : ""));
   }
   lines.push("");
-  lines.push("گزارش مشکل از دانش‌آموز:");
+  lines.push("پیام دانش‌آموز:");
   lines.push(S.note && S.note.trim() ? S.note.trim() : "(چیزی نوشته نشده)");
   return lines.join("\n");
 }
