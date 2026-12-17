@@ -318,26 +318,68 @@ function startPlacement(){
     ["place","logic",1,1],["place","logic",2,1],
     ["place","speed",1,1],["place","speed",2,1]
   ], "placement");
-  PL = { items: shuffled(items, session.code+"|placement-order"), pos:0, answers:[] };
+  PL = { items: shuffled(items, session.code+"|placement-order"), pos:0,
+         answers: items.map(function(){ return null; }) };
   beginSession("placement");
   renderPlacement();
 }
 function renderPlacement(){
   var it = PL.items[PL.pos];
+  var answered = PL.answers.filter(function(a){ return a !== null; }).length;
   var h = '<p class="muted">تعیین سطح — سؤال ' + fa(PL.pos+1) + ' از ' + fa(PL.items.length) +
-          ' (' + PART_NAME[it.fam] + ')</p>' +
-          '<div class="bar"><div style="width:' + (PL.pos/PL.items.length*100) + '%"></div></div>' +
+          ' (' + PART_NAME[it.fam] + ') — پاسخ‌داده: ' + fa(answered) + '</p>' +
+          '<div class="bar"><div style="width:' + (answered/PL.items.length*100) + '%"></div></div>' +
           '<div class="stem">' + esc(it.stem) + '</div>';
   it.options.forEach(function(opt, i){
-    h += '<button class="opt" onclick="answerPlacement('+i+')">' + esc(opt) + '</button>';
+    h += '<button class="opt' + (PL.answers[PL.pos] === i ? ' picked' : '') +
+         '" onclick="answerPlacement('+i+')">' + esc(opt) + '</button>';
   });
+  h += '<div class="row">' +
+       '<button class="ghost" onclick="movePlacement(-1)"' + (PL.pos===0?' disabled':'') + '>سؤال قبلی</button>' +
+       '<button class="ghost" onclick="skipPlacement()">سفید بگذار و برو بعدی</button>' +
+       '<button onclick="movePlacement(1)"' + (PL.pos===PL.items.length-1?' disabled':'') + '>سؤال بعدی</button></div>' +
+       '<button class="block ghost" onclick="showPlacementReview()">مرور پاسخ‌ها و تمام کردن</button>';
   show(h);
 }
 function answerPlacement(i){
   touchSession();
-  PL.answers.push(i);
+  PL.answers[PL.pos] = i;
   PL.pos++;
   if(PL.pos < PL.items.length){ renderPlacement(); return; }
+  showPlacementReview();
+}
+function movePlacement(d){
+  PL.pos = Math.max(0, Math.min(PL.items.length-1, PL.pos + d));
+  renderPlacement();
+}
+function skipPlacement(){
+  PL.answers[PL.pos] = null;
+  PL.pos++;
+  if(PL.pos < PL.items.length){ renderPlacement(); return; }
+  showPlacementReview();
+}
+function goPlacement(idx){ PL.pos = idx; renderPlacement(); }
+function showPlacementReview(){
+  var blank = PL.answers.filter(function(a){ return a === null; }).length;
+  var h = '<div class="card"><h2>مرور پاسخ‌های تعیین سطح</h2>' +
+    '<p>پیش از تمام کردن، پاسخ‌هایت را ببین. هر سؤالی را خواستی برگرد و اصلاح کن؛ ' +
+    'سفیدها هم مشخص‌اند.</p>' +
+    (blank ? '<p><b>' + fa(blank) + ' سؤال سفید مانده است.</b></p>'
+           : '<p>به همهٔ سؤال‌ها پاسخ داده‌ای.</p>') + '</div>';
+  PL.items.forEach(function(it, idx){
+    var a = PL.answers[idx];
+    h += '<div class="card"><p class="muted">سؤال ' + fa(idx+1) + ' — ' +
+         PART_NAME[it.fam] + '</p>' +
+         '<div class="stem">' + esc(it.stem) + '</div>' +
+         '<p>' + (a === null ? '⚪ <b>سفید</b>'
+                             : 'پاسخ تو: <b>' + esc(it.options[a]) + '</b>') + '</p>' +
+         '<button class="ghost" onclick="goPlacement(' + idx + ')">' +
+         (a === null ? 'برگرد و پاسخ بده' : 'برگرد و اصلاح کن') + '</button></div>';
+  });
+  h += '<button class="block good" onclick="finishPlacement()">تمام شد؛ گزارش را بفرست</button>';
+  show(h);
+}
+function finishPlacement(){
   var byPart = {}, seqCor = 0, seqTot = 0, cor = 0;
   PL.items.forEach(function(it, idx){
     var ok = (PL.answers[idx] === it.answer);
@@ -353,7 +395,7 @@ function answerPlacement(i){
   autoSendReport();
   show('<div class="card"><h2>تعیین سطح تمام شد 🎉</h2>' +
        '<p>نقطهٔ شروع تمرین تو: <b>' + LEVEL_NAME[S.level] + '</b></p>' +
-       '<p>حالا درس این هفته را بخوان و بعد تمرین را شروع کن.</p>' +
+       '<p>گزارش تعیین سطح فرستاده شد. حالا درس این هفته را بخوان و بعد تمرین را شروع کن.</p>' +
        '<button class="block good" onclick="showLesson()">خواندن درس</button>' +
        '<button class="block ghost" onclick="showHome()">برگرد به صفحهٔ اول</button></div>');
 }
@@ -696,6 +738,32 @@ function skipExam(){
   renderExam();
 }
 function finishExam(timedOut){
+  if(!EX || S.exam.done) return;
+  if(!timedOut){
+    var blankIdx = [];
+    EX.answers.forEach(function(a, idx){ if(a === null) blankIdx.push(idx); });
+    var h = '<div class="card"><h2>پیش از پایان آزمون</h2>' +
+      '<p>به ' + fa(EX.items.length - blankIdx.length) + ' سؤال از ' +
+      fa(EX.items.length) + ' سؤال پاسخ داده‌ای.</p>' +
+      (blankIdx.length
+        ? '<p><b>' + fa(blankIdx.length) + ' سؤال سفید مانده است:</b> سؤال ' +
+          blankIdx.map(function(i){ return fa(i+1); }).join('، ') + '</p>'
+        : '<p>به همهٔ سؤال‌ها پاسخ داده‌ای.</p>') +
+      '<p>اگر می‌خواهی برگردی، سفیدها را پاسخ بدهی یا پاسخی را اصلاح کنی، هنوز وقت داری؛ ' +
+      'ساعت آزمون همچنان می‌دود.</p>';
+    blankIdx.forEach(function(idx){
+      h += '<button class="block ghost" onclick="goExam(' + idx + ')">برگرد به سؤال سفید ' +
+           fa(idx+1) + '</button>';
+    });
+    h += '<button class="block ghost" onclick="renderExam()">برگرد به سؤال‌ها و مرور کن</button>' +
+         '<button class="block good" onclick="confirmFinishExam()">تمام شد؛ آزمون را ببند و گزارش را بفرست</button></div>';
+    show(h);
+    return;
+  }
+  confirmFinishExam(true);
+}
+function goExam(idx){ EX.pos = idx; renderExam(); }
+function confirmFinishExam(timedOut){
   if(!EX || S.exam.done) return;
   if(examTimerId){ clearInterval(examTimerId); examTimerId = null; }
   var usedSec = Math.min(EXAM_SECONDS,
