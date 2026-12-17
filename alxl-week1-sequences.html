@@ -350,6 +350,7 @@ function answerPlacement(i){
   S.level = seqCor >= 7 ? 3 : (seqCor >= 4 ? 2 : 1);
   endSession();
   saveState();
+  autoSendReport();
   show('<div class="card"><h2>تعیین سطح تمام شد 🎉</h2>' +
        '<p>نقطهٔ شروع تمرین تو: <b>' + LEVEL_NAME[S.level] + '</b></p>' +
        '<p>حالا درس این هفته را بخوان و بعد تمرین را شروع کن.</p>' +
@@ -513,7 +514,7 @@ function renderPracticeQ(feedbackHtml){
   var h = '<p class="muted">تمرین دنباله‌های عددی — ' + LEVEL_NAME[S.level] +
           ' (' + esc(item.skill) + ')</p>';
   if(PR.mode === "cons"){
-    h += '<div class="fb info">تمرین بیشتر: باید ' + fa(5) + ' پاسخ درستِ پشت سر هم بدهی تا این بخش رد شود.<br>' +
+    h += '<div class="fb info">تمرین بیشتر: باید ' + fa(3) + ' پاسخ درستِ پشت سر هم بدهی تا این بخش رد شود.<br>' +
          'حالا: <b>' + fa(PR.consStreak) + ' از ' + fa(3) + '</b></div>' +
          '<div class="bar"><div style="width:' + (PR.consStreak/3*100) + '%"></div></div>';
   }
@@ -564,7 +565,7 @@ function answerPractice(i){
       var wrongFb = item.fb[String(i)] || "";
       fb.innerHTML = '<div class="fb bad"><b>درست نشد.</b>' + (wrongFb ? '<br>' + esc(wrongFb) : '') + '</div>' +
         '<div class="fb info"><b>راه حل:</b><br>' + esc(item.expl) + '</div>' +
-        '<p>حالا چند سؤال شبیه همین می‌آید. وقتی ' + fa(5) + ' پاسخ درستِ پشت سر هم بدهی، این بخش رد می‌شود.</p>' +
+        '<p>حالا چند سؤال شبیه همین می‌آید. وقتی ' + fa(3) + ' پاسخ درستِ پشت سر هم بدهی، این بخش رد می‌شود.</p>' +
         '<button class="block" onclick="enterCons()">شروع تمرین بیشتر</button>';
     }
   } else {
@@ -574,7 +575,7 @@ function answerPractice(i){
       if(PR.consStreak >= 3){
         S.stats.consRounds++; saveState();
         show('<div class="card"><h2>آفرین! 🎉</h2>' +
-             '<p>' + fa(5) + ' پاسخ درستِ پشت سر هم دادی و این بخش رد شد.</p>' +
+             '<p>' + fa(3) + ' پاسخ درستِ پشت سر هم دادی و این بخش رد شد.</p>' +
              '<button class="block" onclick="backToMain()">ادامهٔ تمرین</button></div>');
         return;
       }
@@ -592,7 +593,7 @@ function answerPractice(i){
       var wrongFb2 = item.fb[String(i)] || "";
       var skipBtn = (PR.consWrongs >= 9 && S.level === 1)
         ? '<button class="block ghost" onclick="skipCons()">فعلاً از این بخش رد شو</button>' : '';
-      fb.innerHTML = '<div class="fb bad"><b>درست نشد.</b> شمارنده از اول شروع می‌شود: ' + fa(0) + ' از ' + fa(5) + '.' +
+      fb.innerHTML = '<div class="fb bad"><b>درست نشد.</b> شمارنده از اول شروع می‌شود: ' + fa(0) + ' از ' + fa(3) + '.' +
         (wrongFb2 ? '<br>' + esc(wrongFb2) : '') + note + '</div>' +
         '<div class="fb info"><b>راه حل:</b><br>' + esc(item.expl) + '</div>' +
         '<button class="block" onclick="nextPracticeQ()">سؤال بعد</button>' + skipBtn;
@@ -718,6 +719,7 @@ function finishExam(timedOut){
              timedOut: !!timedOut };
   endSession();
   saveState();
+  autoSendReport();
   show('<div class="card"><h2>آزمون تمام شد 🎉</h2>' +
     (timedOut ? '<p>زمان ' + fa(25) + ' دقیقه‌ای آزمون تمام شد و پاسخ‌هایت همان‌طور که بود حساب شد.</p>' : '') +
     '<p>نمرهٔ تو: <b>' + faSigned(score) + ' از ' + fa(EX.items.length*3) + '</b></p>' +
@@ -871,6 +873,7 @@ function showReport(){
   show('<h1>گزارش من</h1>' +
     '<p>این گزارش را برای معلمت بفرست: دکمهٔ «ارسال گزارش» را بزن تا مستقیم فرستاده شود. ' +
     'اگر ارسال نشد، با دکمهٔ کپی یا دانلود هم می‌توانی بفرستی.</p>' +
+    '<button class="block good" id="sendBtnTop" onclick="sendReport()">ارسال گزارش</button>' +
     '<pre class="report" id="rep">' + esc(rep) + '</pre>' +
     '<label>اگر جایی از برنامه گیر کردی یا چیزی خراب بود، این‌جا بنویس:</label>' +
     '<textarea id="note" placeholder="مثلاً: سؤال تکراری آمد، یا دکمه کار نکرد...">' + esc(S.note||"") + '</textarea>' +
@@ -915,6 +918,13 @@ function downloadReport(){
 /* ---------- ارسال مستقیم گزارش ---------- */
 var REPORT_ENDPOINT = "https://alxl-ping.oa3035.workers.dev/submit";
 var PACKAGE_ID = "week1";
+function autoSendReport(){
+  try{
+    fetch(REPORT_ENDPOINT,{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({code:S.code,package:PACKAGE_ID,report_text:buildReport(),
+        problem_note:(S.note||"").trim(),timestamp:new Date().toISOString()})}).catch(function(){});
+  }catch(e){}
+}
 function sendReport(){
   saveNote();
   var btn = document.getElementById("sendBtn");
