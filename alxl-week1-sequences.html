@@ -609,7 +609,7 @@ var EXAM_SECONDS = 25 * 60;
 /* آزمون پنجشنبه ۲۶ آذر ساعت ۱۰ صبح تهران است؛ نیم ساعت زودتر باز می‌شود
    تا ورود و آماده‌شدن عجله‌ای نباشد. پیش از آن دکمه قفل است تا تلاش
    یک‌بارهٔ هیچ دانش‌آموزی از سر کنجکاوی نسوزد. */
-var EXAM_OPEN_AT = Date.parse("2026-12-17T06:00:00Z");
+var EXAM_OPEN_AT = Date.parse("2026-12-17T06:30:00Z");
 function examOpen(){ return (session && session.staff) || Date.now() >= EXAM_OPEN_AT; }
 var PLACEMENT_OPEN_AT = Date.parse("2026-12-16T11:30:00Z"); /* چهارشنبه ۲۵ آذر ساعت ۱۵ تهران */
 function placementOpen(){ return (session && session.staff) || Date.now() >= PLACEMENT_OPEN_AT; }
