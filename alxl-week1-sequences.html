@@ -514,8 +514,8 @@ function renderPracticeQ(feedbackHtml){
           ' (' + esc(item.skill) + ')</p>';
   if(PR.mode === "cons"){
     h += '<div class="fb info">تمرین بیشتر: باید ' + fa(5) + ' پاسخ درستِ پشت سر هم بدهی تا این بخش رد شود.<br>' +
-         'حالا: <b>' + fa(PR.consStreak) + ' از ' + fa(5) + '</b></div>' +
-         '<div class="bar"><div style="width:' + (PR.consStreak/5*100) + '%"></div></div>';
+         'حالا: <b>' + fa(PR.consStreak) + ' از ' + fa(3) + '</b></div>' +
+         '<div class="bar"><div style="width:' + (PR.consStreak/3*100) + '%"></div></div>';
   }
   h += '<div class="stem">' + esc(item.stem) + '</div><div id="opts">';
   item.options.forEach(function(opt, i){
@@ -571,7 +571,7 @@ function answerPractice(i){
     S.stats.consAns++; if(ok) S.stats.consCor++;
     if(ok){
       PR.consStreak++;
-      if(PR.consStreak >= 5){
+      if(PR.consStreak >= 3){
         S.stats.consRounds++; saveState();
         show('<div class="card"><h2>آفرین! 🎉</h2>' +
              '<p>' + fa(5) + ' پاسخ درستِ پشت سر هم دادی و این بخش رد شد.</p>' +
@@ -579,7 +579,7 @@ function answerPractice(i){
         return;
       }
       saveState();
-      fb.innerHTML = '<div class="fb good">درست گفتی! حالا: ' + fa(PR.consStreak) + ' از ' + fa(5) + '</div>' +
+      fb.innerHTML = '<div class="fb good">درست گفتی! حالا: ' + fa(PR.consStreak) + ' از ' + fa(3) + '</div>' +
                      '<button class="block" onclick="nextPracticeQ()">سؤال بعد</button>';
     } else {
       PR.consStreak = 0; PR.consWrongs++;
