@@ -36,6 +36,14 @@
   .opt.picked { border-color:#2f6df6; background:#eef3ff; }
   .stem { white-space:pre-wrap; line-height:2.1; font-size:18px;
           background:#fbfcfe; border:1px solid #e3e9f4; border-radius:12px; padding:14px; }
+
+  .numwrap { overflow-x:auto; -webkit-overflow-scrolling:touch; margin:8px 0; }
+  .numtable { border-collapse:collapse; margin:0 auto; font-size:16px; }
+  .numtable th, .numtable td { border:1px solid #b9c4d8; padding:6px 9px;
+    text-align:center; white-space:nowrap; background:#fff; }
+  .numtable th { background:#eef3ff; font-weight:bold; }
+  .numtable tr:nth-child(even) td { background:#f6f9ff; }
+  .numhint { font-size:13px; color:#5a6a82; text-align:center; margin:2px 0 0; }
   .fb  { border-radius:12px; padding:12px 14px; margin:10px 0; line-height:1.9; font-size:16px; }
   .fb.bad  { background:#fdecec; border:1px solid #f2b8b8; }
   .fb.good { background:#e7f7ee; border:1px solid #a9dfc0; }
@@ -72,6 +80,43 @@ function toLatin(s){
 }
 function esc(s){
   return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+
+/* جدول عددی: همیشه خانه‌بندی‌شده با شمارهٔ سطر و ستون، تا روی گوشی
+   سطرها نشکنند و بچه سطر خواسته‌شده را اشتباه نشمارد (۲۶ دسامبر ۲۰۲۶). */
+function isNumTok(t){ return /^[۰-۹0-9][۰-۹0-9٬,']*$/.test(t); }
+function stemHtml(stem){
+  var lines = String(stem).split("\n"), out = [], i = 0;
+  while(i < lines.length){
+    var toks = lines[i].trim().split(/\s+/);
+    if(toks.length >= 3 && toks.every(isNumTok)){
+      var rows = [];
+      while(i < lines.length){
+        var t2 = lines[i].trim().split(/\s+/);
+        if(t2.length >= 3 && t2.every(isNumTok)){ rows.push(t2); i++; }
+        else break;
+      }
+      if(rows.length >= 2){
+        var cols = Math.max.apply(null, rows.map(function(r){ return r.length; }));
+        var h = '<div class="numwrap"><table class="numtable"><tr><th>سطر</th>';
+        for(var c = 0; c < cols; c++) h += '<th>' + fa(c+1) + '</th>';
+        h += '</tr>';
+        rows.forEach(function(r, ri){
+          h += '<tr><th>' + fa(ri+1) + '</th>';
+          for(var c2 = 0; c2 < cols; c2++)
+            h += '<td>' + esc(r[c2] || "") + '</td>';
+          h += '</tr>';
+        });
+        h += '</table></div><p class="numhint">اگر جدول کامل دیده نمی‌شود، آن را به چپ و راست بکش.</p>';
+        out.push(h);
+        continue;
+      }
+      rows.forEach(function(r){ out.push(esc(r.join("  "))); });
+      continue;
+    }
+    out.push(esc(lines[i])); i++;
+  }
+  return out.join("<br>");
 }
 function hashStr(s){ var h=2166136261; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; }
 function rng32(seed){ var a=seed>>>0; return function(){ a|=0; a=(a+0x6D2B79F5)|0; var t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; }; }
@@ -730,7 +775,7 @@ function renderPracticeQ(feedbackHtml){
          fa(PR.found.streak) + ' از ' + fa(3) + '</b></div>' +
          '<div class="bar"><div style="width:' + (PR.found.streak/3*100) + '%"></div></div>';
   }
-  h += '<div class="stem">' + esc(item.stem) + '</div><div id="opts">';
+  h += '<div class="stem">' + stemHtml(item.stem) + '</div><div id="opts">';
   item.options.forEach(function(opt, i){
     h += '<button class="opt" id="opt'+i+'" onclick="answerPractice('+i+')">' + esc(opt) + '</button>';
   });
@@ -985,7 +1030,7 @@ function renderExam(){
           fa(answered) + '</p>' +
           '<p><b id="examTimer">⏰ زمان باقی‌مانده: ' + fmtCountdown(examLeftSec()) + '</b></p>' +
           '<div class="bar"><div style="width:' + (answered/EX.items.length*100) + '%"></div></div>' +
-          '<div class="stem">' + esc(it.stem) + '</div>';
+          '<div class="stem">' + stemHtml(it.stem) + '</div>';
   it.options.forEach(function(opt, i){
     h += '<button class="opt' + (EX.answers[EX.pos] === i ? ' picked' : '') +
          '" onclick="pickExam('+i+')">' + esc(opt) + '</button>';
@@ -1122,7 +1167,7 @@ function showExamReview(kind){
                (rec.chosen === rec.answer ? "✅ درست" : "❌ غلط");
     h += '<div class="card"><p class="muted">سؤال ' + fa(idx+1) + ' — ' +
          PART_NAME[rec.part] + ' — ' + mark + '</p>' +
-         '<div class="stem">' + esc(it.stem) + '</div>' +
+         '<div class="stem">' + stemHtml(it.stem) + '</div>' +
          '<p>پاسخ درست: <b>' + esc(it.options[rec.answer]) + '</b>' +
          (rec.chosen !== null && rec.chosen !== rec.answer
             ? '<br>پاسخ تو: ' + esc(it.options[rec.chosen]) : '') + '</p>' +
